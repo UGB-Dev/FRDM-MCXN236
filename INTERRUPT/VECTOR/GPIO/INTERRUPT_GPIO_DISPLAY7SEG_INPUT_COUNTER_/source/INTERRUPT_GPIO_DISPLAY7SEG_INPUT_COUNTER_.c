@@ -12,6 +12,7 @@
 #include "pin_mux.h"
 #include "clock_config.h"
 #include "fsl_debug_console.h"
+#include "Delay.h"
 
 #define Q1_H	(GPIO4 -> PDOR |= GPIO_PDOR_PDO0_MASK)
 #define Q1_L	(GPIO4 -> PDOR &= ~GPIO_PDOR_PDO0_MASK)
@@ -45,12 +46,8 @@
 #define Unidad  0
 #define Decena  1
 
-uint8_t Tick_us = 0;
-uint32_t Tick_ms=0;
 int count=0;
 
-void Delay_Init(void);
-void Delay_MS(uint32_t ms);
 void Imprimir_Numero(uint8_t Num, uint8_t UD);
 
 int main(void) {
@@ -142,23 +139,5 @@ void GPIO20_DriverIRQHandler(void){
 		count--;
 		if(count < 0) count = 99;
 		GPIO2 -> ISFR[0] |= GPIO_ISFR_ISF2_MASK; // BORRA BANDERA DE INTERRUPCION ESCRIBIENDO UNO LOGICO
-	}
-}
-
-/* FUNCIONES PARA GENERAR DELAY POR SYSTICK*/
-void Delay_Init(void){
-	SysTick -> CTRL = SysTick_CTRL_CLKSOURCE_Msk; // FUENTE DE RELOJ PRINCIPAL (MAIN = 150 MHz)
-
-	Tick_us = SystemCoreClock / 1000000;
-	Tick_ms = Tick_us*1000 -1;
-}
-
-void Delay_MS(uint32_t ms){
-	for( ; ms>0; ms--){ // TIMEmax = (2^24)/150MHz = 111.848 ms
-		SysTick -> LOAD = Tick_ms; // 150MHz/Fbase = 150MHz/1000 = 150K Tick = 150K Tick/150MHz = 1ms por cada Tick
-		SysTick -> VAL = 0;
-		SysTick -> CTRL |= SysTick_CTRL_ENABLE_Msk; // HABILITA SYSTICK
-		while(!(SysTick -> CTRL & SysTick_CTRL_COUNTFLAG_Msk)); // ESPERA HASTA QUE VAL SEA CERO
-		SysTick -> CTRL &= ~SysTick_CTRL_ENABLE_Msk; // DESHABILITA SYSTICK
 	}
 }
